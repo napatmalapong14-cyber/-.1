@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมพลเมืองไทยที่ดี (ฉบับสมบูรณ์)</title>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(to bottom, rgba(224, 247, 250, 0.7), rgba(178, 235, 242, 0.7)), 
+                        url('http://googleusercontent.com/image_collection/image_retrieval/2575476707825223716_1');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .quiz-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+        h1 {
+            color: #004d40;
+            margin-bottom: 10px;
+        }
+        p {
+            margin-bottom: 25px;
+        }
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            text-align: left;
+            line-height: 1.6;
+            min-height: 80px; /* เพื่อป้องกันหน้าจอกระโดดเมื่อแสดงนาฬิกาถอยหลัง */
+        }
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        button.yes {
+            background-color: #4CAF50;
+            color: white;
+        }
+        button.no {
+            background-color: #f44336;
+            color: white;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        #result-section {
+            display: none;
+            margin-top: 30px;
+        }
+        #result-text {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        #restart-button {
+            background-color: #007BFF;
+            color: white;
+            margin-top: 20px;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>เกมพลเมืองไทยที่ดี</h1>
+    <p>ตอบคำถามด้วย "ใช่" หรือ "ไม่ใช่" เพื่อประเมินความเป็นพลเมืองที่ดีของคุณ</p>
+    
+    <div id="quiz-section">
+        <div class="question" id="question-text"></div>
+        <div class="buttons">
+            <button class="yes" onclick="answerQuestion(true)">ใช่</button>
+            <button class="no" onclick="answerQuestion(false)">ไม่ใช่</button>
+        </div>
+    </div>
+    
+    <div id="result-section">
+        <h2>ผลคะแนนของคุณ</h2>
+        <p>คะแนนรวม: <span id="score-display">0</span>/10</p>
+        <p id="result-text"></p>
+        <button id="restart-button" onclick="restartQuiz()">ลองอีกครั้ง</button>
+    </div>
+</div>
+
+<script>
+    const allQuestions = [
+        { q: "คุณเชื่อว่าการเปลี่ยนแปลงในสังคมที่ดีต้องเริ่มจากตัวคุณเองก่อนใช่หรือไม่?", correct: true },
+        { q: "เมื่อเห็นปัญหาที่กระทบต่อส่วนรวม คุณมักจะคิดว่ามันไม่ใช่เรื่องของคุณใช่หรือไม่?", correct: false },
+        { q: "คุณมองว่าการจ่ายภาษีเป็นภาระที่ไม่จำเป็นใช่หรือไม่?", correct: false },
+        { q: "คุณยอมที่จะใช้ชีวิตที่สะดวกสบายแม้จะส่งผลเสียต่อสิ่งแวดล้อมในระยะยาวใช่หรือไม่?", correct: false },
+        { q: "คุณมักจะเลือกซื้อสินค้าจากธุรกิจที่แสดงความรับผิดชอบต่อสังคมและสิ่งแวดล้อมใช่หรือไม่?", correct: true },
+        { q: "คุณเชื่อว่าความยุติธรรมควรมีไว้สำหรับทุกคนไม่ว่าจะมีฐานะหรือสถานะใดใช่หรือไม่?", correct: true },
+        { q: "คุณคิดว่าการให้ความช่วยเหลือคนแปลกหน้าที่กำลังเดือดร้อนเป็นเรื่องที่เกินความจำเป็นใช่หรือไม่?", correct: false },
+        { q: "คุณให้ความสำคัญกับการติดตามข่าวสารที่หลากหลาย เพื่อสร้างมุมมองที่รอบด้านใช่หรือไม่?", correct: true },
+        { q: "คุณเชื่อว่าการแสดงความคิดเห็นที่แตกต่างกันในสังคมเป็นเรื่องอันตรายใช่หรือไม่?", correct: false },
+        { q: "เมื่อเห็นคนทำผิดกฎหมายเล็กน้อย คุณเลือกที่จะมองข้ามไปเพราะไม่ใช่เรื่องใหญ่ใช่หรือไม่?", correct: false },
+        { q: "คุณยินดีที่จะเสียสละความสะดวกส่วนตัวเล็กน้อยเพื่อประโยชน์ของคนส่วนใหญ่ใช่หรือไม่?", correct: true },
+        { q: "คุณเชื่อว่าปัญหาคอร์รัปชันในประเทศเป็นเรื่องที่ไม่มีทางแก้ไขได้ใช่หรือไม่?", correct: false },
+        { q: "คุณมองว่าการออกไปใช้สิทธิเลือกตั้งไม่มีผลอะไรกับการเปลี่ยนแปลงประเทศใช่หรือไม่?", correct: false },
+        { q: "คุณเคยมีส่วนร่วมในกิจกรรมจิตอาสาหรือช่วยเหลือชุมชนอย่างน้อยหนึ่งครั้งในชีวิตใช่หรือไม่?", correct: true },
+        { q: "คุณให้ความสำคัญกับการใช้ถุงผ้าหรือกระบอกน้ำส่วนตัวเพื่อลดขยะใช่หรือไม่?", correct: true },
+        { q: "คุณคิดว่าการเคารพความเห็นต่างเป็นเรื่องสำคัญสำหรับการอยู่ร่วมกันในสังคมใช่หรือไม่?", correct: true },
+        { q: "คุณยินดีที่จะแจ้งเบาะแสการทุจริต แม้จะมีความเสี่ยงใช่หรือไม่?", correct: true },
+        { q: "คุณมองว่าการมีส่วนร่วมทางการเมืองเป็นหน้าที่ของนักการเมืองเท่านั้นใช่หรือไม่?", correct: false },
+        { q: "คุณเชื่อว่าคุณค่าของคนวัดกันที่ความสำเร็จทางการเงินเพียงอย่างเดียวใช่หรือไม่?", correct: false },
+        { q: "คุณเชื่อว่าการแบ่งปันความรู้และประสบการณ์ให้ผู้อื่นเป็นการสร้างสรรค์สังคมใช่หรือไม่?", correct: true }
+    ];
+
+    let selectedQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const questionText = document.getElementById('question-text');
+    const quizSection = document.getElementById('quiz-section');
+    const resultSection = document.getElementById('result-section');
+    const scoreDisplay = document.getElementById('score-display');
+    const resultText = document.getElementById('result-text');
+    const buttonsContainer = document.querySelector('.buttons');
+    const yesButton = document.querySelector('.yes');
+    const noButton = document.querySelector('.no');
+
+    function shuffleAndSelectQuestions() {
+        const shuffledAll = allQuestions.sort(() => 0.5 - Math.random());
+        selectedQuestions = shuffledAll.slice(0, 10);
+    }
+
+    function shuffleButtons() {
+        const buttons = [yesButton, noButton];
+        if (Math.random() > 0.5) {
+            buttonsContainer.innerHTML = '';
+            buttonsContainer.appendChild(buttons[1]);
+            buttonsContainer.appendChild(buttons[0]);
+        } else {
+            buttonsContainer.innerHTML = '';
+            buttonsContainer.appendChild(buttons[0]);
+            buttonsContainer.appendChild(buttons[1]);
+        }
+    }
+
+    function loadQuestion() {
+        if (currentQuestionIndex < selectedQuestions.length) {
+            const currentQuestion = selectedQuestions[currentQuestionIndex];
+            questionText.textContent = `${currentQuestionIndex + 1}. ${currentQuestion.q}`;
+            
+            buttonsContainer.style.display = 'flex';
+            shuffleButtons();
+        } else {
+            showResult();
+        }
+    }
+
+    function answerQuestion(isYes) {
+        const currentQuestion = selectedQuestions[currentQuestionIndex];
+        const userAnswerIsCorrect = (isYes === currentQuestion.correct);
+        if (userAnswerIsCorrect) {
+            score++;
+        }
+
+        buttonsContainer.style.display = 'none';
+
+        let countdown = 3;
+        const interval = setInterval(() => {
+            if (countdown > 0) {
+                questionText.textContent = `คำถามถัดไปใน ${countdown}...`;
+                countdown--;
+            } else {
+                clearInterval(interval);
+                currentQuestionIndex++;
+                loadQuestion();
+            }
+        }, 1000);
+    }
+
+    function showResult() {
+        quizSection.style.display = 'none';
+        resultSection.style.display = 'block';
+        scoreDisplay.textContent = score;
+
+        let resultCategory = "";
+        let resultColor = "";
+
+        if (score >= 9) {
+            resultCategory = "ดีมาก";
+            resultColor = "#4CAF50";
+        } else if (score >= 7) {
+            resultCategory = "ดี";
+            resultColor = "#8BC34A";
+        } else if (score >= 5) {
+            resultCategory = "พอใช้";
+            resultColor = "#FFC107";
+        } else if (score >= 3) {
+            resultCategory = "แย่";
+            resultColor = "#FF9800";
+        } else {
+            resultCategory = "ยอดแย่";
+            resultColor = "#F44336";
+        }
+
+        resultText.textContent = `ผลการประเมินของคุณอยู่ในระดับ "${resultCategory}"`;
+        resultText.style.color = resultColor;
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        shuffleAndSelectQuestions();
+        quizSection.style.display = 'block';
+        resultSection.style.display = 'none';
+        loadQuestion();
+    }
+
+    window.onload = function() {
+        restartQuiz();
+    };
+</script>
+
+</body>
+</html>
